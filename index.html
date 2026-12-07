@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>新能源监控平台</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #f0f2f5;
+    color: #303133;
+    font-size: 13px;
+  }
+  /* 顶部栏 */
+  .topbar {
+    height: 48px;
+    background: #fff;
+    border-bottom: 1px solid #e4e7ed;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+  }
+  .topbar .brand { font-size: 16px; font-weight: 600; color: #2b5c9e; }
+  .topbar .user { color: #909399; }
+  /* 布局 */
+  .layout { display: flex; min-height: calc(100vh - 48px); align-items: stretch; }
+  .sidebar {
+    width: 170px;
+    flex: 0 0 170px;
+    background: #1e2a4a;
+    padding: 8px 0;
+  }
+  .menu-item {
+    padding: 12px 18px;
+    color: #bfc9dd;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .menu-item:hover { background: rgba(255,255,255,.06); }
+  .menu-item.active { background: #2b5c9e; color: #fff; }
+  .content { flex: 1; min-width: 0; padding: 14px 18px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* 通用控件 */
+  .filter-bar {
+    background: #fff;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+  }
+  .filter-item { display: flex; align-items: center; gap: 6px; }
+  .filter-item label, .filter-bar label { color: #606266; white-space: nowrap; }
+  select, input[type=text], input[type=number] {
+    height: 30px;
+    border: 1px solid #dcdfe6;
+    border-radius: 4px;
+    padding: 0 8px;
+    font-size: 13px;
+    color: #606266;
+    background: #fff;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: #409eff; }
+  .btn {
+    height: 30px;
+    padding: 0 14px;
+    border: 1px solid #409eff;
+    background: #409eff;
+    color: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn:hover { background: #66b1ff; border-color: #66b1ff; }
+  .btn.reset { background: #fff; color: #409eff; }
+  .btn.reset:hover { background: #ecf5ff; }
+  .btn.export { background: #67c23a; border-color: #67c23a; }
+  .btn.export:hover { background: #85ce61; }
+  .btn.cancel { background: #fff; color: #606266; border-color: #dcdfe6; }
+  .btn.cancel:hover { background: #f5f5f5; }
+  .btn:disabled { background: #c0c4cc; border-color: #c0c4cc; cursor: not-allowed; }
+  .title-box { border: 2px solid #f56c6c !important; }
+  .table-wrap {
+    margin-top: 12px;
+    background: #fff;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 900px; }
+  .param-table { min-width: 2600px; }
+  th, td {
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid #ebeef5;
+    white-space: nowrap;
+  }
+  th { background: #fafafa; color: #909399; font-weight: 600; }
+  td a { color: #409eff; text-decoration: none; cursor: pointer; }
+  .online { color: #67c23a; }
+  .pagination {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    color: #606266;
+  }
+  .page-btn {
+    border: 1px solid #dcdfe6;
+    background: #fff;
+    padding: 4px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #606266;
+  }
+  .page-btn.active { background: #409eff; border-color: #409eff; color: #fff; }
+
+  /* 远程控制视图 */
+  .main { display: flex; gap: 12px; align-items: flex-start; }
+  .left-panel { flex: 1 1 auto; min-width: 0; }
+  .right-panel { width: 430px; flex: 0 0 430px; }
+  .records-top {
+    background: #fff;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    padding: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .link-btn { color: #409eff; cursor: pointer; }
+  .link-btn:hover { text-decoration: underline; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card {
+    background: #fff;
+    border: 1px solid #e4e7ed;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .card.highlight { border: 2px solid #f56c6c; }
+  .feature-block {
+    grid-column: 1 / -1;
+    border: 2px solid #f56c6c;
+    border-radius: 4px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-header {
+    background: linear-gradient(90deg, #d9ecff, #eaf3ff);
+    border-left: 3px solid #409eff;
+    padding: 8px 10px;
+    font-weight: 600;
+    color: #409eff;
+  }
+  .card-body { padding: 6px 10px; }
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px dashed #ebeef5;
+  }
+  .row:last-child { border-bottom: none; }
+  .row-label { color: #606266; flex: 1; }
+  .power-btn {
+    width: 26px;
+    height: 26px;
+    border: 1px solid #dcdfe6;
+    border-radius: 50%;
+    background: #fff;
+    color: #909399;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex: 0 0 26px;
+    transition: all .2s;
+  }
+  .power-btn:hover { color: #409eff; border-color: #409eff; }
+  .power-btn.on { color: #67c23a; border-color: #67c23a; background: #f0f9eb; }
+  .power-btn svg { width: 14px; height: 14px; }
+  .setting-control { display: flex; align-items: center; gap: 8px; }
+  .setting-control input[type=number] { width: 90px; }
+  .feature-block .setting-control input[type=number] { width: 60px; }
+  .setting-control .unit { color: #909399; }
+  .mini-btn {
+    height: 24px;
+    padding: 0 10px;
+    font-size: 12px;
+    border: 1px solid #409eff;
+    background: #fff;
+    color: #409eff;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .mini-btn:hover { background: #ecf5ff; }
+
+  /* 终端参数视图 */
+  .params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+  .param-item { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .param-item input[type=checkbox] { width: 14px; height: 14px; accent-color: #409eff; cursor: pointer; flex: 0 0 14px; }
+  .param-item .dot { color: #f56c6c; font-size: 12px; }
+  .param-item label { color: #606266; white-space: nowrap; flex: 0 0 auto; }
+  .param-item input[type=text], .param-item select { flex: 1; min-width: 0; height: 28px; font-size: 12px; padding: 0 6px; }
+  .new-items {
+    grid-column: 1 / -1;
+    border: 2px solid #f56c6c;
+    border-radius: 4px;
+    padding: 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+  }
+
+  /* 弹窗 */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+  }
+  .modal {
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.25);
+    overflow: hidden;
+  }
+  .modal-tip { width: 340px; }
+  .modal-param { width: 560px; max-width: calc(100vw - 32px); }
+  .modal-header {
+    padding: 13px 18px;
+    border-bottom: 1px solid #ebeef5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .modal-header.tip { background: #f5f7fa; border-bottom: 1px solid #e4e7ed; font-size: 14px; }
+  .modal-close { border: none; background: none; font-size: 18px; color: #909399; cursor: pointer; line-height: 1; }
+  .modal-close:hover { color: #303133; }
+  .modal-body { padding: 16px 18px; }
+  .modal-body.tip { padding: 24px 16px; text-align: center; color: #606266; font-size: 14px; }
+  .select-all { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; cursor: pointer; }
+  .modal-footer { padding: 12px 18px; border-top: 1px solid #ebeef5; display: flex; justify-content: flex-end; gap: 10px; }
+  .modal-footer.tip { padding: 10px 16px; }
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #303133;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 4px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    z-index: 2000;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">新能源监控平台</div>
+  <div class="user">超级管理员</div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="menu-item active" data-view="remote">远程控制</div>
+    <div class="menu-item" data-view="params">终端参数</div>
+  </div>
+
+  <div class="content">
+    <!-- 视图一：远程控制 -->
+    <div class="view active" id="viewRemote">
+      <div class="main">
+        <div class="left-panel">
+          <div class="filter-bar">
+            <div class="filter-item"><label>VIN：</label><select><option>请选择VIN</option></select></div>
+            <div class="filter-item"><label>车辆型号：</label><select><option>请选择车辆型号</option></select></div>
+            <div class="filter-item"><label>锁车支持：</label><select><option>请选择锁车支持</option></select></div>
+            <div class="filter-item"><label>车辆分组：</label><select><option>请选择车辆分组</option></select></div>
+            <button class="btn">查询</button>
+            <button class="btn reset">重置</button>
+            <button class="btn export">导出</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>VIN</th><th>ICCID</th><th>车牌号</th><th>在线状态</th><th>发动机厂家</th><th>锁车支持</th><th>车辆型号</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><a>LZ0BCJ35N11930321</a></td><td>8960840A1121C004877</td><td></td><td class="online">在线</td><td>昆明云内动力股份有限…</td><td>是</td><td>FD1070W68K6</td></tr>
+                <tr><td><a>LZ0BCJB39P1001728</a></td><td>8960808112290185366</td><td></td><td class="online">在线</td><td>昆明云内动力股份有限…</td><td>是</td><td>FD1070W68K6</td></tr>
+                <tr><td><a>LZ0BDR0U1L0000006</a></td><td>89602425118C0162798</td><td>浙D58661</td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD5032XXYBEV-1</td></tr>
+                <tr><td><a>LZ0BDR0U1L0000149</a></td><td>89602425118C0162601</td><td>蒙B80514</td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD5032XXYBEV-1</td></tr>
+                <tr><td><a>LZ0BDR0U1L0000166</a></td><td>89602425118C0162690</td><td></td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD5032XXYBEV-1</td></tr>
+                <tr><td><a>LZ0BDR0U1L0000041</a></td><td>89602425118C0158898</td><td></td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD5032XXYBEV-1</td></tr>
+                <tr><td><a>LZ0BDR0U1M0010000</a></td><td>89602425118C0158591</td><td>鲁AD9158</td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD5032XXYBEV-1</td></tr>
+                <tr><td><a>LZ0BDR0U1M0010305</a></td><td>89602425118C0188948</td><td>冀D29650</td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD5032XXYBEV-1</td></tr>
+                <tr><td><a>LZ0BDR0U1M0010134</a></td><td>89602425118C0188378</td><td>鲁L0D392</td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD5032XXYBEV-1</td></tr>
+                <tr><td><a>LZ0BDR0U1M0010025</a></td><td>89602425118C0297204</td><td>川A6A722</td><td class="online">在线</td><td>露笑新能源技术有限公司</td><td>是</td><td>FD1032XXYBEV-1</td></tr>
+              </tbody>
+            </table>
+            <div class="pagination">
+              <span>共3331页/33303条</span>
+              <button class="page-btn">‹</button>
+              <button class="page-btn active">1</button><button class="page-btn">2</button>
+              <button class="page-btn">3</button><button class="page-btn">4</button>
+              <button class="page-btn">5</button><span>…</span>
+              <button class="page-btn">3331</button><button class="page-btn">›</button>
+              <select><option>10条/页</option></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-panel">
+          <div class="records-top">
+            <span>终极激活</span>
+            <span class="link-btn">车辆操作记录</span>
+          </div>
+
+          <div class="card-grid">
+            <div class="feature-block">
+              <div class="card">
+                <div class="card-header">蓄电池电压，定位信息</div>
+                <div class="card-body">
+                  <div class="row"><span class="row-label">蓄电池电压，定位信息</span><button class="power-btn" data-name="蓄电池电压，定位信息"></button></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">VIN一致性监测控制</div>
+                <div class="card-body">
+                  <div class="row"><span class="row-label">VIN一致性监测</span><button class="power-btn" data-name="VIN一致性监测控制"></button></div>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header">T-BOX异常时长设置</div>
+                <div class="card-body">
+                  <div class="row"><span class="row-label">功能异常检测关闭</span><button class="power-btn" data-name="功能异常检测关闭"></button></div>
+                  <div class="row">
+                    <span class="row-label">功能异常检测开启，时长</span>
+                    <div class="setting-control">
+                      <input type="number" id="detectMinutes" min="1" value="30">
+                      <span class="unit">分钟</span>
+                    </div>
+                    <button class="power-btn" data-name="功能异常检测开启"></button>
+                  </div>
+                  <div class="row"><span class="row-label">功能异常检测解锁</span><button class="power-btn" data-name="功能异常检测解锁"></button></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">寻车</div>
+              <div class="card-body">
+                <div class="row"><span class="row-label">执行鸣笛+双闪</span><button class="power-btn" data-name="执行鸣笛+双闪"></button></div>
+                <div class="row"><span class="row-label">执行双闪</span><button class="power-btn" data-name="执行双闪"></button></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">里程控制</div>
+              <div class="card-body">
+                <div class="row"><span class="row-label">里程清零</span><button class="power-btn" data-name="里程清零"></button></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">车门设防状态</div>
+              <div class="card-body">
+                <div class="row"><span class="row-label">一键设防</span><button class="power-btn" data-name="一键设防"></button></div>
+                <div class="row"><span class="row-label">一键撤防</span><button class="power-btn" data-name="一键撤防"></button></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">远程救援</div>
+              <div class="card-body">
+                <div class="row"><span class="row-label">上ON档电</span><button class="power-btn" data-name="上ON档电"></button></div>
+                <div class="row"><span class="row-label">下ON档电</span><button class="power-btn" data-name="下ON档电"></button></div>
+                <div class="row"><span class="row-label">车门控制</span><button class="power-btn" data-name="车门控制"></button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 视图二：终端参数 -->
+    <div class="view" id="viewParams">
+      <div class="filter-bar">
+        <label>车辆查询：</label>
+        <input type="text" style="width:240px" placeholder="请输入VIN码或ICCID">
+        <select><option>请选择平台名称</option></select>
+        <button class="btn">查询</button>
+        <button class="btn reset">重置</button>
+        <button class="btn">查询参数（对接收效率有效）</button>
+        <button class="btn export title-box" id="btnNewParam">终端参数设置</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>NO</th>
+              <th>操作</th>
+              <th>参数更新时间</th>
+              <th>ICCID</th>
+              <th>VIN</th>
+              <th>车牌号</th>
+              <th>在线状态</th>
+              <th>终端型号</th>
+              <th>终端厂家</th>
+              <th>远程服务管理平台域名</th>
+              <th>远程服务管理平台端口</th>
+              <th>政府服务平台域名</th>
+              <th>政府服务平台端口</th>
+              <th>终端本地储存时间</th>
+              <th>正常信息上报周期</th>
+              <th>报警信息上报周期</th>
+              <th>登入间隔时间</th>
+              <th>抽样监测标志</th>
+              <th>心跳周期</th>
+              <th>终端应答超时时间</th>
+              <th>平台应答超时时间</th>
+              <th>固件版本</th>
+              <th>硬件版本</th>
+              <th>请求状态</th>
+              <th>扩展数据（0x50）（S）</th>
+              <th>扩展数据（0x51）（S）</th>
+              <th>扩展数据（0x60）（S）</th>
+              <th>定位数据（0xD0）（天）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td><td><a>查询参数</a></td><td>2026/09/15 11:11:55</td>
+              <td>8960840A1121C004877</td><td>LZ0BCJ35N11930321</td><td></td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+            <tr>
+              <td>2</td><td><a>查询参数</a></td><td>2026/10/08 15:41:26</td>
+              <td>8960808112290185366</td><td>LZ0BCJB39P1001728</td><td></td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+            <tr>
+              <td>3</td><td><a>查询参数</a></td><td>2026/03/18 08:40:24</td>
+              <td>89602425118C0162798</td><td>LZ0BDR0U1L0000006</td><td>浙D58661</td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+            <tr>
+              <td>4</td><td><a>查询参数</a></td><td>2026/10/08 15:41:26</td>
+              <td>89602425118C0162601</td><td>LZ0BDR0U1L0000149</td><td>蒙B80514</td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+            <tr>
+              <td>5</td><td><a>查询参数</a></td><td>2026/10/08 15:41:26</td>
+              <td>89602425118C0162690</td><td>LZ0BDR0U1L0000166</td><td></td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+            <tr>
+              <td>6</td><td><a>查询参数</a></td><td>2026/11/24 10:49:54</td>
+              <td>89602425118C0158898</td><td>LZ0BDR0U1L0000041</td><td></td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+            <tr>
+              <td>7</td><td><a>查询参数</a></td><td>2026/09/24 19:25:51</td>
+              <td>89602425118C0158591</td><td>LZ0BDR0U1M0010000</td><td>鲁AD9158</td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+            <tr>
+              <td>8</td><td><a>查询参数</a></td><td>2026/10/19 18:35:37</td>
+              <td>89602425118C0188948</td><td>LZ0BDR0U1M0010305</td><td>冀D29650</td><td class="online">在线</td>
+              <td>TBOX-4G-A1</td><td>XXX科技有限公司</td>
+              <td>gateway.xxx.com.cn</td><td>19007</td><td>gov.xxx.com.cn</td><td>19008</td>
+              <td>300</td><td>60</td><td>60</td><td>30</td><td>正常</td><td>30</td>
+              <td>10</td><td>10</td><td>V2.3.1</td><td>H1.0.2</td><td>成功</td>
+              <td>10</td><td>10</td><td>10</td><td>10</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pagination">
+          <span>共1796页 143682条</span>
+          <button class="page-btn">‹</button>
+          <button class="page-btn active">1</button><button class="page-btn">2</button>
+          <button class="page-btn">3</button><button class="page-btn">4</button>
+          <button class="page-btn">5</button><span>…</span>
+          <button class="page-btn">1796</button><button class="page-btn">›</button>
+          <select><option>8条/页</option></select>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 操作提示弹窗 -->
+<div class="modal-mask" id="tipMask">
+  <div class="modal modal-tip">
+    <div class="modal-header tip">操作提示</div>
+    <div class="modal-body tip" id="tipBody"></div>
+    <div class="modal-footer tip"><button class="btn" id="tipOk">确定</button></div>
+  </div>
+</div>
+
+<!-- 终端参数设置弹窗 -->
+<div class="modal-mask" id="paramMask">
+  <div class="modal modal-param">
+    <div class="modal-header">
+      <span>终端参数设置</span>
+      <button class="modal-close" id="paramClose">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="select-all"><input type="checkbox" id="selectAll"> 全选</label>
+      <div class="params-grid">
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>终端本地储存时间:</label><input type="text" placeholder="请输入终端本地储存时间"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>正常信号上报周期:</label><input type="text" placeholder="请输入正常信号上报周期"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>报警信息上报周期:</label><input type="text" placeholder="请输入报警信息上报周期"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>登入网关时间:</label><input type="text" placeholder="请输入网关时间"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>抽样监测标志:</label><select><option>请选择抽样监测标志</option></select></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>心跳周期:</label><input type="text" placeholder="请输入心跳周期"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>终端应答超时时间:</label><input type="text" placeholder="请输入终端应答超时时间"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>平台应答超时时间:</label><input type="text" placeholder="请输入平台应答超时间"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>远程服务平台平台域名:</label><input type="text" placeholder="请输入远程服务器"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>远程服务平台端口:</label><input type="text" placeholder="请输入远程服务平台端口"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>政府服务平台域名:</label><input type="text" placeholder="请输入政府服务器"></div>
+        <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>政府服务平台端口:</label><input type="text" placeholder="请输入政府服务平台端口"></div>
+        <div class="new-items">
+          <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>扩展数据60:</label><input type="text" placeholder="请输入扩展数据60"></div>
+          <div class="param-item"><span class="dot">*</span><input type="checkbox" checked><label>定位数据D0:</label><input type="text" placeholder="请输入定位数据D0"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn cancel" id="paramCancel">取消</button>
+      <button class="btn" id="paramConfirm">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // 左侧菜单切换
+  document.querySelectorAll('.menu-item').forEach(item => {
+    item.addEventListener('click', () => {
+      document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      item.classList.add('active');
+      document.getElementById('view' + (item.dataset.view === 'remote' ? 'Remote' : 'Params')).classList.add('active');
+    });
+  });
+
+  // 远程控制按钮
+  const POWER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v10"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/></svg>';
+  document.querySelectorAll('.power-btn').forEach(btn => {
+    btn.innerHTML = POWER_ICON;
+    btn.addEventListener('click', () => {
+      const name = btn.dataset.name;
+      if (name === '功能异常检测关闭') { showTip('功能异常检测已关闭'); return; }
+      if (name === '功能异常检测开启') {
+        const minutes = document.getElementById('detectMinutes').value;
+        if (!minutes || minutes <= 0) { showTip('请输入有效的检测时长'); return; }
+        showTip('功能异常检测已开启，时长 ' + minutes + ' 分钟');
+        return;
+      }
+      if (name === '功能异常检测解锁') { showTip('功能异常检测已解锁'); return; }
+      const on = btn.classList.toggle('on');
+      showTip(name + (on ? ' 已开启' : ' 已关闭'));
+    });
+  });
+
+  function showTip(msg) {
+    document.getElementById('tipBody').textContent = msg;
+    document.getElementById('tipMask').style.display = 'flex';
+  }
+  document.getElementById('tipOk').addEventListener('click', () => {
+    document.getElementById('tipMask').style.display = 'none';
+  });
+  document.getElementById('tipMask').addEventListener('click', e => {
+    if (e.target === document.getElementById('tipMask')) {
+      document.getElementById('tipMask').style.display = 'none';
+    }
+  });
+
+  // 终端参数设置弹窗
+  const paramMask = document.getElementById('paramMask');
+  document.getElementById('btnNewParam').addEventListener('click', () => { paramMask.style.display = 'flex'; });
+  document.getElementById('paramClose').addEventListener('click', () => { paramMask.style.display = 'none'; });
+  document.getElementById('paramCancel').addEventListener('click', () => { paramMask.style.display = 'none'; });
+  paramMask.addEventListener('click', e => { if (e.target === paramMask) paramMask.style.display = 'none'; });
+  const selectAll = document.getElementById('selectAll');
+  const allBoxes = () => document.querySelectorAll('.params-grid input[type=checkbox]');
+  selectAll.addEventListener('change', () => { allBoxes().forEach(cb => { cb.checked = selectAll.checked; }); });
+  document.getElementById('paramConfirm').addEventListener('click', () => {
+    const checked = Array.from(allBoxes()).filter(cb => cb.checked).length;
+    paramMask.style.display = 'none';
+    showToast('已确认，共 ' + checked + ' 项参数');
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(window._t);
+    window._t = setTimeout(() => { t.style.display = 'none'; }, 2000);
+  }
+</script>
+</body>
+</html>
